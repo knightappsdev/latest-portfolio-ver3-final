@@ -1,0 +1,83 @@
+RewriteEngine On
+RewriteBase /
+
+# Force HTTPS for ofemo.uk
+RewriteCond %{HTTPS} off
+RewriteCond %{HTTP_HOST} ^(www\.)?ofemo\.uk$ [NC]
+RewriteRule ^(.*)$ https://ofemo.uk/$1 [R=301,L]
+
+# Redirect www to non-www for ofemo.uk
+RewriteCond %{HTTP_HOST} ^www\.ofemo\.uk$ [NC]
+RewriteRule ^(.*)$ https://ofemo.uk/$1 [R=301,L]
+
+# Handle client-side routing for React SPA
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_URI} !^/contact-handler\.php$
+RewriteCond %{REQUEST_URI} !^/newsletter-handler\.php$
+RewriteCond %{REQUEST_URI} !^/lead-capture-handler\.php$
+RewriteRule . /index.html [L]
+
+# Security headers
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options nosniff
+    Header always set X-Frame-Options DENY
+    Header always set X-XSS-Protection "1; mode=block"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+</IfModule>
+
+# Enable compression
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/plain
+    AddOutputFilterByType DEFLATE text/html
+    AddOutputFilterByType DEFLATE text/xml
+    AddOutputFilterByType DEFLATE text/css
+    AddOutputFilterByType DEFLATE application/xml
+    AddOutputFilterByType DEFLATE application/xhtml+xml
+    AddOutputFilterByType DEFLATE application/rss+xml
+    AddOutputFilterByType DEFLATE application/javascript
+    AddOutputFilterByType DEFLATE application/x-javascript
+    AddOutputFilterByType DEFLATE application/json
+</IfModule>
+
+# Set cache headers
+<IfModule mod_expires.c>
+    ExpiresActive on
+    ExpiresByType text/css "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType image/png "access plus 1 year"
+    ExpiresByType image/jpg "access plus 1 year"
+    ExpiresByType image/jpeg "access plus 1 year"
+    ExpiresByType image/webp "access plus 1 year"
+    ExpiresByType image/svg+xml "access plus 1 year"
+    ExpiresByType font/woff "access plus 1 year"
+    ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>
+
+# Protect sensitive files
+<Files "contact_log.txt">
+    Order allow,deny
+    Deny from all
+</Files>
+
+<Files "newsletter_subscribers.txt">
+    Order allow,deny
+    Deny from all
+</Files>
+
+<Files "lead_captures.txt">
+    Order allow,deny
+    Deny from all
+</Files>
+
+# Block access to PHP files except handlers
+<FilesMatch "\.php$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+<FilesMatch "^(contact-handler|newsletter-handler|lead-capture-handler)\.php$">
+    Order allow,deny
+    Allow from all
+</FilesMatch>
